@@ -1,0 +1,48 @@
+# Local research, planning documents and prototypes containing embedded datasets
+/research/
+/docs/
+/data-pipeline/exports/
+/data-pipeline/imports/raw/
+/data-pipeline/staging/
+*.xlsx
+*.xls
+*.csv
+*.tsv
+*.parquet
+*.zip
+*.sqlite*
+*.db
+*.dump
+
+# Local credentials and environment overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.local
+.npmrc
+/secrets/
+
+# Python environments and test output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Development machine
+.DS_Store
+.vscode/
+.idea/
+*.log
+
+.streamlit/secrets.toml
+supabase/.temp/
