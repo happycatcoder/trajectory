@@ -1,5 +1,8 @@
 import os
-from datetime import date, datetime
+from base64 import b64encode
+from datetime import date, datetime, timedelta
+from html import escape
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import streamlit as st
@@ -13,56 +16,146 @@ load_dotenv()
 st.set_page_config(page_title="Trajectory", layout="wide")
 mode = os.getenv("TRAJECTORY_MODE", "demo")
 today = datetime.now(ZoneInfo("America/Los_Angeles")).date()
+assets = Path(__file__).parent / "assets"
+PAGE_SIZE = 20
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def public_rows(table, source, day, project):
+    return read_rows(table, source, day)
+
+
+def reset_page():
+    st.session_state.limit = PAGE_SIZE
 
 
 def clear():
     st.session_state.update(search="", domain=None, week=False)
+    reset_page()
+
+
+def more():
+    st.session_state.limit += PAGE_SIZE
+
+
+def header():
+    with st.container(key="mast"):
+        brand, middle, nav = st.columns([1.15, 2.8, 1.2], vertical_alignment="center")
+        brand.html("""<div class="wordmark">Trajectory</div>""")
+        view = nav.segmented_control(
+            "View",
+            ["Explore", "Pathways"],
+            default="Explore",
+            label_visibility="collapsed",
+            required=True,
+            key="views",
+            width="stretch",
+        )
+        if view == "Explore":
+            middle.text_input(
+                "Search for program",
+                type="search",
+                live="180ms",
+                placeholder="Search for program",
+                label_visibility="collapsed",
+                key="search",
+                on_change=reset_page,
+                icon=":material/search:",
+            )
+    return view
+
+
+def hero(view):
+    if view == "Explore":
+        label = "High school opportunities &nbsp; / &nbsp; 2027"
+        title = "Explore summer opportunities"
+        intro = "Find internships, research and programs for high school students."
+    else:
+        label = "Explore high school pathways"
+        title = "What did students do before college?"
+        intro = "Explore the courses, activities and projects students pursued in high school."
+    photo = b64encode((assets / f"{view.lower()}.jpg").read_bytes()).decode()
+    st.html(f"""<section class="hero">
+        <img alt="" src="data:image/jpeg;base64,{photo}">
+        <div class="kicker">{label}</div><h1>{title}</h1><p>{intro}</p>
+        </section>""")
+
+
+def program_card(p, day):
+    deadline = date.fromisoformat(p["deadline"]) if p["deadline"] else None
+    opening = date.fromisoformat(p["opens"]) if p["opens"] else None
+    tone, label = "pending", "Deadline pending"
+    if opening and opening > day:
+        tone, label = "opening", f"Opens {opening:%b %d}"
+    elif deadline:
+        tone = "urgent" if deadline <= day + timedelta(days=7) else "deadline"
+        label = f"Deadline {deadline:%b %d}"
+    name = escape(p["name"])
+    if p["route"] != "General":
+        name += " · " + escape(p["route"])
+    link = ""
+    if p["website"] and p["website"].startswith("https://"):
+        link = f"""<a href="{escape(p["website"])}" target="_blank" rel="noopener noreferrer"
+        aria-label="Open {name} website" title="Program website"></a>"""
+    dates = "".join(
+        f"<div><dt>{key}</dt><dd>{value:%b %d, %Y}</dd></div>"
+        for key, value in [("Opens", opening), ("Deadline", deadline)]
+        if value
+    )
+    return f"""<div class="program">
+      <details name="programs"><summary><strong>{name}</strong>
+      <span class="provider">{escape(p["provider"])} <span class="stamp {tone}">{label}</span></span>
+      </summary><div class="info"><dl><div><dt>Duration</dt><dd>{escape(p["duration"])}</dd></div>{dates}</dl>
+      <div class="kicker">Application requirements</div><p>{escape(p["requirements"])}</p>
+      <small>{escape(" · ".join(p["domains"]))}</small></div></details>{link}</div>"""
 
 
 def explore(rows):
-    st.title("Explore summer opportunities")
-    search = st.text_input(
-        "Search for program",
-        placeholder="Search for program",
-        label_visibility="collapsed",
-        key="search",
-    )
-    left, right = st.columns([1, 3], gap="large")
-    with left:
-        st.subheader("Explore by domain")
-        st.button("All", on_click=clear, width="stretch")
+    search = st.session_state.search
+    left, right = st.columns([1, 3.25], gap="medium")
+    domains = sorted({label for p in rows for label in p["domains"]})
+    with left, st.container(key="domains"):
+        all_active = not (
+            search or st.session_state.get("domain") or st.session_state.get("week")
+        )
+        st.button(
+            "All",
+            on_click=clear,
+            width="stretch",
+            type="primary" if all_active else "secondary",
+            icon=":material/grid_view:",
+        )
         domain = st.radio(
             "Domain",
-            sorted({label for p in rows for label in p["domains"]}),
+            domains,
             index=None,
             key="domain",
             label_visibility="collapsed",
+            on_change=reset_page,
         )
-        week = st.checkbox("Next 7 days", key="week")
-    with right:
-        st.subheader("2027 Program Guide")
+    with right, st.container(key="guide"):
+        with st.container(
+            horizontal=True,
+            vertical_alignment="center",
+            horizontal_alignment="distribute",
+            key="tools",
+        ):
+            st.html('<h2 class="guideTitle">2027 Program Guide</h2>', width="content")
+            week = st.checkbox("Next 7 days", key="week", on_change=reset_page)
         matches = upcoming(rows, today, search, domain or "All", week)
         if not matches:
-            st.info("No programs match these filters.")
-        for p in matches:
-            deadline = date.fromisoformat(p["deadline"]) if p["deadline"] else None
-            opening = date.fromisoformat(p["opens"]) if p["opens"] else None
-            stamp = "Deadline pending"
-            if opening and opening > today:
-                stamp = f":blue[Opens {opening:%b %d}]"
-            elif deadline:
-                color = "orange" if (deadline - today).days <= 7 else "green"
-                stamp = f":{color}[Deadline {deadline:%b %d}]"
-            title = (
-                p["name"] if p["route"] == "General" else f"{p['name']} · {p['route']}"
+            st.info("No matching programs. Select All to clear your filters.")
+            return
+        limit = st.session_state.setdefault("limit", PAGE_SIZE)
+        cards = "".join(program_card(p, today) for p in matches[:limit])
+        st.html(f'<div class="programs">{cards}</div>')
+        if len(matches) > limit:
+            st.button(
+                "Show more programs",
+                on_click=more,
+                width="stretch",
+                icon=":material/expand_more:",
             )
-            with st.expander(f"**{title}** · {p['provider']} · {stamp}"):
-                st.write(" · ".join(p["domains"]), "·", p["duration"])
-                st.write(p["requirements"])
-                if opening and opening > today and deadline:
-                    st.write(f"Deadline {deadline:%b %d, %Y}")
-                if p["website"]:
-                    st.link_button("Program website", p["website"])
 
 
 def pathways(rows):
@@ -76,20 +169,14 @@ def pathways(rows):
             st.progress(p["percentage"], text=f"{p['activity']} · {p['percentage']}%")
 
 
-brand, nav = st.columns([1, 2])
-brand.subheader("Trajectory")
-view = nav.segmented_control(
-    "View",
-    ["Explore", "Pathways"],
-    default="Explore",
-    label_visibility="collapsed",
-    required=True,
-)
+st.html(assets / "style.css")
+view = header()
+hero(view)
 if mode == "demo":
     st.caption("Local demo · Fictional programs and illustrative percentages")
 table = "guide_programs" if view == "Explore" else "guide_pathways"
 try:
-    rows = read_rows(table, mode, today)
+    rows = public_rows(table, mode, today, os.getenv("SUPABASE_URL"))
 except (ValueError, KeyError, HTTPError, SupabaseException, PostgrestAPIError):
     st.error(
         "Unable to load the guide. Check the server configuration and Supabase connection."
@@ -101,5 +188,4 @@ elif view == "Explore":
     explore(rows)
 else:
     pathways(rows)
-st.divider()
-st.caption(f"© {today.year} Trajectory. All rights reserved.")
+st.html(f'<div class="copyright">© {today.year} Trajectory. All rights reserved.</div>')
