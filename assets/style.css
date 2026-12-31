@@ -68,7 +68,8 @@
  .st-key-domains [data-testid=stRadioOption] {width:max-content;padding:6px 12px!important;min-height:36px}
  .st-key-domains [data-testid=stRadioOption]:before,.st-key-domains [data-testid=stRadioOption]:after {display:none}
 }
-@media(max-width:800px){
+/* Keep phone header styles when rotation swaps the short and long edges. */
+@media (max-width:800px), (orientation:landscape) and (max-height:767px) and (pointer:coarse) {
  .stMainBlockContainer {padding:0 12px 18px}
  .st-key-mast {padding:8px 0}
  .st-key-mast [data-testid=stHorizontalBlock] {display:grid;grid-template-columns:1fr auto;gap:8px}
@@ -88,6 +89,9 @@
  .program summary {padding-right:62px}
  .program a {right:20px}
  .program summary:after {right:3px}
+ .stMain {scroll-padding-top:172px}
+ .st-key-mast .stColumn:has(.st-key-views) {grid-area:1/2}
+ .st-key-mast .stColumn:not(:has(.wordmark,.st-key-views,.st-key-search)) {display:none}
 }
 .wordmark:before {content:"";display:block;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2238%22%20height%3D%2232%22%20viewBox%3D%220%200%2040%2032%22%20aria-hidden%3D%22true%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M3%2026L14%2013L22%2021L36%205%22%20stroke%3D%22%2365b2ff%22%20fill%3D%22none%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2236%22%20cy%3D%225%22%20r%3D%224%22%20fill%3D%22%23ff9666%22/%3E%3C/svg%3E");width:36px;height:30px}
 
@@ -100,15 +104,10 @@
  .st-key-domains [data-testid=stRadioOption] p {font-size:14px}
  .stMain {scroll-padding-top:148px}
 }
-@media(max-width:800px){
- .stMain {scroll-padding-top:172px}
- .st-key-mast .stColumn:has(.st-key-views) {grid-area:1/2}
- .st-key-mast .stColumn:not(:has(.wordmark,.st-key-views,.st-key-search)) {display:none}
-}
 
 /* Only the phone layout needs a drawer and a removable domain filter. */
 .st-key-menu,.st-key-chip {display:none}
-@media(max-width:767px) {
+@media (max-width:767px), (orientation:landscape) and (max-height:767px) and (pointer:coarse) {
  .stMainBlockContainer {padding-bottom:calc(84px + env(safe-area-inset-bottom))}
  .stMain {scroll-padding:108px 0 calc(76px + env(safe-area-inset-bottom))}
  .st-key-mast {padding:4px 0 10px;clip-path:none;box-shadow:none}
@@ -146,6 +145,7 @@
  .hero h1 {font-size:clamp(19px,5.7vw,23px);max-width:10em;padding:0!important;line-height:1.1;letter-spacing:-.04em;text-shadow:0 2px 9px #101727;text-wrap:balance}
  .hero img {width:100%;object-position:50% 45%;mask-image:linear-gradient(90deg,#0002,#000 96%)}
  [data-testid=stColumn]:has(.st-key-domains) {display:none}
+ [data-testid=stColumn]:has(.st-key-guide) {width:100%!important;flex:auto!important}
  [data-testid=stDialog]:has(.st-key-domain_drawer)>div:has(>[role=dialog]),
  [role=dialog]:has(.st-key-domain_drawer) {width:min(83vw,335px)!important;max-width:83vw!important}
  .st-key-domain_drawer button {justify-content:flex-start!important;text-align:left;min-height:44px;padding:9px 12px;border:none;border-radius:10px}
@@ -164,4 +164,17 @@
  .program details[open] summary:after {top:33px}
  .provider {font-size:12.5px;gap:4px 8px}
  .stamp {font-size:12px}
+
+ /* Leave room for results under the sticky controls on short screens. */
+ @media (orientation:landscape) and (max-height:520px) {
+  .st-key-mast {padding:0 0 6px}
+  .st-key-mast [data-testid=stHorizontalBlock] {gap:0}
+  .stMainBlockContainer>[data-testid=stVerticalBlock] {gap:8px}
+  .hero {height:60px}
+  .hero h1 {font-size:20px;max-width:65%}
+  .hero img {object-position:50% 37%}
+  .st-key-views button {height:48px;gap:1px}
+  .st-key-guide {padding-top:3px;gap:3px}
+  .program summary {padding-block:10px}
+ }
 }
