@@ -15,11 +15,19 @@ select code,2027,code,'Example',array['Engineering','Computing'],'2 weeks','Essa
 from (values ('open',10,7,true),('draft',10,7,false),('stale',-5,7,true),
  ('closed',10,-5,true),('pending',10,null,true)) as t(code,expiry,due,visible);
 
+insert into public.guide_programs
+(program_code,guide_year,name,provider,domains,duration,requirements,website,
+ allow_unverified,review_until,deadline,published)
+select code,2027,code,'Example',array['Engineering'],'2 weeks','Essay',
+ 'https://example.org',true,current_date+expiry,current_date+due,visible
+from (values ('opt-in',10,7,true),('unreleased',10,7,false),
+ ('expired',-5,7,true),('past',10,-5,true)) as t(code,expiry,due,visible);
+
 set local role anon;
 do $$
 begin
   if (select array_agg(name order by name) from public.guide_programs)
-     is distinct from array['open','pending'] then raise exception 'program visibility'; end if;
+     is distinct from array['open','opt-in','pending'] then raise exception 'program visibility'; end if;
   if (select array_agg(major || activity) from public.guide_pathways)
      is distinct from array['CSResearch'] then raise exception 'cohort visibility'; end if;
   if exists(select 1 from public.guide_pathways where university='Purdue University')
