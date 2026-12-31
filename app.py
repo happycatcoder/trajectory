@@ -38,9 +38,39 @@ def more():
     st.session_state.limit += PAGE_SIZE
 
 
+def domain_options(rows):
+    return sorted({label for p in rows for label in p["domains"]})
+
+
+def remove_domain():
+    st.session_state.domain = None
+    reset_page()
+
+
+@st.dialog("Browse domains", position="left")
+def domain_menu(domains):
+    selected = st.session_state.get("domain")
+    filtered = st.session_state.get("search") or st.session_state.get("week")
+    with st.container(key="domain_drawer", gap=None):
+        for domain in [None, *domains]:
+            if st.button(
+                domain or "All",
+                key=f"pick_{domain or 'all'}",
+                type="primary"
+                if domain == selected and (domain or not filtered)
+                else "tertiary",
+                width="stretch",
+            ):
+                # Apply the choice before the main view's widgets are created.
+                st.session_state.drawer_choice = domain
+                st.rerun()
+
+
 def header():
     with st.container(key="mast"):
         brand, middle, nav = st.columns([1.15, 2.8, 1.2], vertical_alignment="center")
+        if brand.button("Browse domains", icon=":material/menu:", key="menu"):
+            domain_menu(domain_options(load_catalog("guide_programs")))
         brand.html("""<div class="wordmark">Trajectory</div>""")
         view = nav.segmented_control(
             "View",
@@ -62,6 +92,13 @@ def header():
                 on_change=reset_page,
                 icon=":material/search:",
             )
+            if active := st.session_state.get("domain"):
+                middle.button(f"{active}  ✕", key="chip", on_click=remove_domain)
+        else:
+            # Keep Explore filters while its widgets are absent on Pathways.
+            for key in ("search", "domain", "week"):
+                if key in st.session_state:
+                    st.session_state[key] = st.session_state[key]
     return view
 
 
@@ -113,13 +150,14 @@ def program_card(p, day):
 def explore(rows):
     search = st.session_state.search
     left, right = st.columns([1, 3.25], gap="medium")
-    domains = sorted({label for p in rows for label in p["domains"]})
+    domains = domain_options(rows)
     with left, st.container(key="domains"):
         all_active = not (
             search or st.session_state.get("domain") or st.session_state.get("week")
         )
         st.button(
             "All",
+            key="all_domains",
             on_click=clear,
             width="stretch",
             type="primary" if all_active else "secondary",
@@ -152,6 +190,7 @@ def explore(rows):
         if len(matches) > limit:
             st.button(
                 "Show more programs",
+                key="more_programs",
                 on_click=more,
                 width="stretch",
                 icon=":material/expand_more:",
@@ -169,19 +208,32 @@ def pathways(rows):
             st.progress(p["percentage"], text=f"{p['activity']} · {p['percentage']}%")
 
 
+def load_catalog(table):
+    try:
+        return public_rows(table, mode, today, os.getenv("SUPABASE_URL"))
+    except (ValueError, KeyError, HTTPError, SupabaseException, PostgrestAPIError):
+        st.error(
+            "Unable to load the guide. Check the server configuration and Supabase connection."
+        )
+        st.stop()
+
+
+if "drawer_choice" in st.session_state:
+    choice = st.session_state.pop("drawer_choice")
+    st.session_state.views = "Explore"
+    if choice is None:
+        clear()
+    else:
+        st.session_state.domain = choice
+        reset_page()
+
 st.html(assets / "style.css")
 view = header()
 hero(view)
 if mode == "demo":
     st.caption("Local demo · Fictional programs and illustrative percentages")
 table = "guide_programs" if view == "Explore" else "guide_pathways"
-try:
-    rows = public_rows(table, mode, today, os.getenv("SUPABASE_URL"))
-except (ValueError, KeyError, HTTPError, SupabaseException, PostgrestAPIError):
-    st.error(
-        "Unable to load the guide. Check the server configuration and Supabase connection."
-    )
-    st.stop()
+rows = load_catalog(table)
 if not rows:
     st.info("No published entries yet.")
 elif view == "Explore":

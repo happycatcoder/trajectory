@@ -89,13 +89,6 @@
  .program a {right:20px}
  .program summary:after {right:3px}
 }
-@media(max-width:530px){
- .hero {padding:18px 16px 0;display:flex;flex-direction:column}
- .hero h1,.hero p {max-width:100%}
- .hero img {order:4;position:static;width:calc(100% + 32px);height:auto;margin:8px -16px 0;mask-image:linear-gradient(transparent,#000 30%)}
- .kicker {font-size:10px}
-}
-
 .wordmark:before {content:"";display:block;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2238%22%20height%3D%2232%22%20viewBox%3D%220%200%2040%2032%22%20aria-hidden%3D%22true%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M3%2026L14%2013L22%2021L36%205%22%20stroke%3D%22%2365b2ff%22%20fill%3D%22none%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2236%22%20cy%3D%225%22%20r%3D%224%22%20fill%3D%22%23ff9666%22/%3E%3C/svg%3E");width:36px;height:30px}
 
 .program a:before {content:"";display:block;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20stroke%3D%22%2394bcff%22%20fill%3D%22none%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20viewBox%3D%220%200%2024%2024%22%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M14%204h6v6M20%204%2010%2014M10%205H5a1%201%200%200%200-1%201v13a1%201%200%200%200%201%201h13a1%201%200%200%200%201-1v-5%22/%3E%3C/svg%3E");width:19px;height:19px}
@@ -111,4 +104,64 @@
  .stMain {scroll-padding-top:172px}
  .st-key-mast .stColumn:has(.st-key-views) {grid-area:1/2}
  .st-key-mast .stColumn:not(:has(.wordmark,.st-key-views,.st-key-search)) {display:none}
+}
+
+/* Only the phone layout needs a drawer and a removable domain filter. */
+.st-key-menu,.st-key-chip {display:none}
+@media(max-width:767px) {
+ .stMainBlockContainer {padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ .stMain {scroll-padding:108px 0 calc(76px + env(safe-area-inset-bottom))}
+ .st-key-mast {padding:4px 0 10px;clip-path:none;box-shadow:none}
+ .st-key-mast:before {content:"";position:absolute;inset:0 -12px;z-index:-1;background:#14161d;border-bottom:1px solid #343d4e}
+ .st-key-mast [data-testid=stHorizontalBlock] {grid-template-columns:1fr;gap:5px}
+ .st-key-mast .stColumn:has(.st-key-search) {grid-column:1}
+ .wordmark {height:44px;justify-content:center;gap:6px;font-size:21px}
+ .wordmark:before {width:31px}
+ .st-key-menu {display:block;position:absolute;left:-8px;top:0;z-index:1;width:44px!important}
+ .st-key-menu button {width:44px;height:44px;padding:0;border:none;background:transparent}
+ .st-key-menu button p {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .st-key-menu button [data-testid=stIconMaterial] {font-size:25px}
+ .st-key-mast [data-testid=stVerticalBlock]:has(>.st-key-search) {gap:7px}
+ .st-key-chip {display:block}
+ .st-key-chip button {padding:4px 12px;min-height:32px;background:#23395a;color:#c7ddff;border-radius:18px;border:none}
+ .st-key-chip p {font-size:13px;font-weight:600}
+
+ /* Reposition the existing view switcher to retain one keyboard and state model. */
+ .st-key-mast .stColumn:has(.st-key-views) {
+    position:fixed;inset:auto 0 0;z-index:40;background:#161b24;
+    border-top:1px solid #394354;padding-bottom:env(safe-area-inset-bottom);
+ }
+ .st-key-views [role=radiogroup] {width:100%;background:none!important;border:none;padding:0;gap:0}
+ .st-key-views button {background:transparent!important;flex:1;height:60px;display:flex;flex-direction:column;justify-content:center;gap:3px;color:#aebad1}
+ .st-key-views button p {font-size:12px;font-weight:600;line-height:16px;color:inherit!important}
+ .st-key-views button[aria-checked=true] {color:#85baff!important}
+ .st-key-views button[aria-checked=true] p {color:#85baff!important}
+ .st-key-views button:before {content:"";width:21px;height:21px;background:currentColor;mask:center/contain no-repeat var(--nav-icon)}
+ .st-key-views button:first-child {--nav-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E")}
+ .st-key-views button:last-child {--nav-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4V20 M5 9H13L18 4 M14 4H18V8 M5 14H13L18 19 M14 19H18V15'/%3E%3C/svg%3E")}
+
+ .stMainBlockContainer>[data-testid=stVerticalBlock] {gap:12px}
+ .hero {height:90px;display:flex;align-items:center;padding:0 15px;border-radius:16px}
+ .hero .kicker,.hero p {display:none}
+ .hero h1 {font-size:clamp(19px,5.7vw,23px);max-width:10em;padding:0!important;line-height:1.1;letter-spacing:-.04em;text-shadow:0 2px 9px #101727;text-wrap:balance}
+ .hero img {width:100%;object-position:50% 45%;mask-image:linear-gradient(90deg,#0002,#000 96%)}
+ [data-testid=stColumn]:has(.st-key-domains) {display:none}
+ [data-testid=stDialog]:has(.st-key-domain_drawer)>div:has(>[role=dialog]),
+ [role=dialog]:has(.st-key-domain_drawer) {width:min(83vw,335px)!important;max-width:83vw!important}
+ .st-key-domain_drawer button {justify-content:flex-start!important;text-align:left;min-height:44px;padding:9px 12px;border:none;border-radius:10px}
+ .st-key-domain_drawer button>div {width:100%;justify-content:flex-start!important}
+ .st-key-domain_drawer button p {text-align:left;font-size:14px;font-weight:600}
+ .st-key-domain_drawer button[kind=primary] {background:linear-gradient(108deg,#215edd,#574cd5)}
+ .st-key-guide {padding:8px 12px 10px;border-radius:16px;gap:7px}
+ .st-key-guide:before {display:none}
+ .guideTitle {font-size:clamp(15px,4.4vw,18px)!important}
+ .st-key-tools {gap:4px}
+ .st-key-week p {font-size:12px}
+ .program summary {padding:13px 67px 13px 0}
+ .program strong {font-size:15px;line-height:1.28}
+ .program a {width:44px;height:44px;top:14px;right:20px}
+ .program summary:after {width:8px;height:8px;top:29px}
+ .program details[open] summary:after {top:33px}
+ .provider {font-size:12.5px;gap:4px 8px}
+ .stamp {font-size:12px}
 }
